@@ -1,0 +1,8 @@
+{
+  "appId": "com.blockade.offline",
+  "appName": "Blockade",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0e0d24"
+  }
+}

@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blockade</title>
+  <style>
+    :root {
+      --bg-a: #0c0b1d;
+      --bg-b: #19153c;
+      --bg-c: #0d1a38;
+      --surface: rgba(26, 24, 54, 0.92);
+      --surface-solid: #1b1938;
+      --surface-muted: rgba(15, 14, 34, 0.65);
+      --ink: #eef2ff;
+      --muted: #98a2c8;
+      --border: rgba(165, 180, 252, 0.16);
+      --border-strong: rgba(165, 180, 252, 0.3);
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+
+      --p0: #3b9eff; /* Blue  - Bottom */
+      --p1: #f04b4c; /* Red   - Left */
+      --p2: #22c55e; /* Green - Top */
+      --p3: #f5b31a; /* Amber - Right */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(124, 58, 237, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 84% 86%, rgba(37, 99, 235, 0.28) 0%, transparent 52%),
+        linear-gradient(155deg, var(--bg-a) 0%, var(--bg-b) 50%, var(--bg-c) 100%);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       1. MAIN MENU
+       ========================================================================= */
+    .menu-view {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 24px 24px;
+      box-shadow: 0 24px 64px rgba(4, 3, 14, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .menu-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .menu-emblem {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #2d2666, #161333);
+      border: 1px solid rgba(165, 180, 252, 0.25);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      padding: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .menu-emblem span {
+      border-radius: 3px;
+      background: #333963;
+    }
+
+    .menu-emblem span.wall-b { background: var(--p0); }
+    .menu-emblem span.wall-r { background: var(--p1); }
+
+    .menu-head h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .seg-btn.selected {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.38);
+    }
+
+    .seat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .seat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .seat-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.35), 0 0 8px rgba(255, 255, 255, 0.12);
+    }
+
+    .seat-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink);
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .seat-input::placeholder {
+      color: #6b7499;
+    }
+
+    .seat-side {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .seat-type-btn {
+      border: 1px solid var(--border-strong);
+      background: rgba(38, 35, 76, 0.9);
+      color: var(--ink);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-width: 58px;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .seat-type-btn:hover {
+      border-color: rgba(165, 180, 252, 0.55);
+      background: rgba(54, 49, 104, 0.95);
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: rgba(34, 32, 68, 0.9);
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 13px 16px;
+      border-radius: 13px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: #ffffff;
+      border-color: rgba(196, 181, 253, 0.35);
+      box-shadow: 0 10px 26px rgba(99, 102, 241, 0.36);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #5b52f0 0%, #8b4cf6 100%);
+    }
+
+    /* =========================================================================
+       2. DISTRACTION-FREE FULL-WIDTH GAME TABLE (ZERO LAYOUT SHIFT)
+       ========================================================================= */
+    .game-view {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px 10px;
+      gap: 7px;
+      position: relative;
+      touch-action: manipulation;
+    }
+
+    .quiet-bar {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .quiet-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: opacity 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Ephemeral toast for illegal walls */
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 14, 34, 0.94);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fff1f2;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 60;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================================
+       3. FULL-WIDTH 4-CORNER PERMANENT DOCKS (ZERO SIDEBARS, ZERO SHIFT)
+       ========================================================================= */
+    .dock-row {
+      width: 100%;
+      max-width: 540px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      touch-action: none;
+    }
+
+    .dock-row.single-dock {
+      grid-template-columns: 1fr;
+    }
+
+    .edge-dock {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 9px;
+      box-shadow: 0 6px 18px rgba(4, 3, 16, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      touch-action: none;
+      transition: opacity 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    /* In 2P (single-dock row), lay out meta and sticks cleanly on one compact horizontal row */
+    .dock-row.single-dock .edge-dock {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      min-height: 52px;
+    }
+
+    .edge-dock.hidden-seat {
+      display: none;
+    }
+
+    .edge-dock.inactive-turn {
+      opacity: 0.42;
+    }
+
+    .edge-dock.active-turn {
+      opacity: 1;
+      border-color: var(--dock-color, var(--accent));
+      border-width: 2px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Face-to-face rotation for top-row human players */
+    .edge-dock.face-away .dock-meta {
+      transform: rotate(180deg);
+    }
+
+    .dock-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .dock-row.single-dock .dock-meta {
+      gap: 10px;
+    }
+
+    .dock-id {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .chip-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--dock-color, var(--ink));
+      box-shadow: 0 0 8px var(--dock-color, transparent);
+    }
+
+    .chip-name {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      padding: 3px 5px;
+      border-radius: 6px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .chip-pips.dense {
+      gap: 2px;
+      padding: 3px 5px;
+    }
+
+    .wall-pip {
+      width: 3.8px;
+      height: 11px;
+      border-radius: 2px;
+      background: var(--dock-color, var(--ink));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
+    }
+
+    .chip-pips.dense .wall-pip {
+      width: 3px;
+      height: 11px;
+    }
+
+    .wall-pip.spent {
+      background: #36385c;
+      box-shadow: none;
+      opacity: 0.45;
+      transform: scaleY(0.72);
+    }
+
+    /* Tactile Draggable Stick Handles inside every player's dock */
+    .dock-sticks {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      touch-action: none;
+    }
+
+    .dock-row.single-dock .dock-sticks {
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .stick-handle {
+      height: 34px;
+      min-width: 48px;
+      border-radius: 9px;
+      background: var(--surface-muted);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.15s ease;
+    }
+
+    .edge-dock.active-turn .stick-handle:not(.disabled) {
+      background: rgba(34, 32, 72, 0.95);
+      border-color: var(--dock-color, var(--accent));
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+    }
+
+    .stick-handle.dragging-source {
+      opacity: 0.28;
+      transform: scale(0.94);
+    }
+
+    .stick-handle.disabled {
+      opacity: 0.32;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .stick-visual-h {
+      width: 30px;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, var(--dock-light, #60b5ff) 0%, var(--dock-color, var(--p0)) 55%, var(--dock-dark, #124b8a) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 5px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(0, 0, 0, 0.3);
+    }
+
+    .stick-visual-v {
+      width: 8px;
+      height: 22px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--dock-light, #60b5ff) 0%, var(--dock-color, var(--p0)) 55%, var(--dock-dark, #124b8a) 100%);
+      box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.45), 0 2px 5px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(0, 0, 0, 0.3);
+    }
+
+    /* Full-Width Sculpted Midnight-Indigo Board Frame */
+    .board-frame {
+      width: 340px;
+      height: 340px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #282458 0%, #171538 60%, #0f1029 100%);
+      border: 1px solid rgba(165, 180, 252, 0.2);
+      padding: 9px;
+      box-shadow:
+        0 22px 54px rgba(3, 2, 16, 0.62),
+        0 4px 14px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      position: relative;
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Floating Drag Stick Proxy */
+    .drag-proxy {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 70;
+      border-radius: 6px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      transform: translate(-50%, -50%);
+      transition: opacity 0.1s ease;
+    }
+
+    /* Winner Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 6, 20, 0.68);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 370px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .winner-swatch {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      margin: 0 auto;
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.3), 0 0 24px rgba(139, 92, 246, 0.35);
+    }
+
+    .modal h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .modal p {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+      padding: 11px 12px;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 540px) {
+      .game-view {
+        padding: 6px 8px 8px;
+        gap: 6px;
+      }
+
+      .board-frame {
+        padding: 7px;
+        border-radius: 15px;
+      }
+
+      .edge-dock {
+        padding: 6px 8px;
+        border-radius: 12px;
+        gap: 5px;
+      }
+
+      .stick-handle {
+        height: 32px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       VIEW 1: MAIN MENU
+       ========================================================================= -->
+  <section class="menu-view" id="menuView">
+    <div class="menu-card">
+      <div class="menu-head">
+        <div class="menu-emblem" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span class="wall-b"></span><span class="wall-b"></span><span></span>
+          <span></span><span class="wall-r"></span><span></span>
+        </div>
+        <div>
+          <h1>Blockade</h1>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Players</div>
+        <div class="segmented" id="playerCountGroup">
+          <button type="button" class="seg-btn" data-count="2">2 Players</button>
+          <button type="button" class="seg-btn" data-count="3">3 Players</button>
+          <button type="button" class="seg-btn selected" data-count="4">4 Players</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Names</div>
+        <div class="seat-list" id="seatList"></div>
+      </div>
+
+      <div class="menu-actions">
+        <button type="button" id="playBtn" class="btn btn-primary">Play</button>
+        <button type="button" id="resumeBtn" class="btn hidden">Resume Match</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       VIEW 2: CLEAN GAME TABLE
+       ========================================================================= -->
+  <main class="game-view hidden" id="gameView">
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <div class="quiet-bar">
+      <button id="backMenuBtn" class="icon-btn" type="button" aria-label="Main Menu" title="Main Menu">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="quiet-right">
+        <button id="undoBtn" class="icon-btn" type="button" aria-label="Undo last move" title="Undo" disabled>
+          <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Toggle Sound" title="Sound" aria-pressed="false">
+          <svg id="soundOnIcon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Permanent Docks: Green (Top) & Amber (Right) -->
+    <div class="dock-row" id="topDockRow">
+      <div class="edge-dock" id="dock-2" style="--dock-light:#5ee391;--dock-color:#22c55e;--dock-dark:#126e34">
+        <div class="dock-meta">
+          <div class="dock-id">
+            <span class="chip-dot"></span>
+            <span class="chip-name" id="chipName-2">Green</span>
+          </div>
+          <span class="chip-pips" id="chipWalls-2" aria-label="Walls remaining"></span>
+        </div>
+        <div class="dock-sticks">
+          <div class="stick-handle" id="dragWallH-2" data-seat="2" data-wall="H" role="button" tabindex="0" aria-label="Green horizontal wall">
+            <span class="stick-visual-h" aria-hidden="true"></span>
+          </div>
+          <div class="stick-handle" id="dragWallV-2" data-seat="2" data-wall="V" role="button" tabindex="0" aria-label="Green vertical wall">
+            <span class="stick-visual-v" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="edge-dock" id="dock-3" style="--dock-light:#fcd34d;--dock-color:#f5b31a;--dock-dark:#966504">
+        <div class="dock-meta">
+          <div class="dock-id">
+            <span class="chip-dot"></span>
+            <span class="chip-name" id="chipName-3">Amber</span>
+          </div>
+          <span class="chip-pips" id="chipWalls-3" aria-label="Walls remaining"></span>
+        </div>
+        <div class="dock-sticks">
+          <div class="stick-handle" id="dragWallH-3" data-seat="3" data-wall="H" role="button" tabindex="0" aria-label="Amber horizontal wall">
+            <span class="stick-visual-h" aria-hidden="true"></span>
+          </div>
+          <div class="stick-handle" id="dragWallV-3" data-seat="3" data-wall="V" role="button" tabindex="0" aria-label="Amber vertical wall">
+            <span class="stick-visual-v" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Width 9x9 Sculpted Board -->
+    <div class="board-frame" id="boardFrame">
+      <canvas id="gameCanvas" aria-label="Blockade 9 by 9 board"></canvas>
+    </div>
+
+    <!-- Bottom Permanent Docks: Red (Left) & Blue (Bottom) -->
+    <div class="dock-row" id="bottomDockRow">
+      <div class="edge-dock" id="dock-1" style="--dock-light:#fb7185;--dock-color:#f04b4c;--dock-dark:#8f1b24">
+        <div class="dock-meta">
+          <div class="dock-id">
+            <span class="chip-dot"></span>
+            <span class="chip-name" id="chipName-1">Red</span>
+          </div>
+          <span class="chip-pips" id="chipWalls-1" aria-label="Walls remaining"></span>
+        </div>
+        <div class="dock-sticks">
+          <div class="stick-handle" id="dragWallH-1" data-seat="1" data-wall="H" role="button" tabindex="0" aria-label="Red horizontal wall">
+            <span class="stick-visual-h" aria-hidden="true"></span>
+          </div>
+          <div class="stick-handle" id="dragWallV-1" data-seat="1" data-wall="V" role="button" tabindex="0" aria-label="Red vertical wall">
+            <span class="stick-visual-v" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="edge-dock" id="dock-0" style="--dock-light:#7cc4ff;--dock-color:#3b9eff;--dock-dark:#14539e">
+        <div class="dock-meta">
+          <div class="dock-id">
+            <span class="chip-dot"></span>
+            <span class="chip-name" id="chipName-0">Blue</span>
+          </div>
+          <span class="chip-pips" id="chipWalls-0" aria-label="Walls remaining"></span>
+        </div>
+        <div class="dock-sticks">
+          <div class="stick-handle" id="dragWallH-0" data-seat="0" data-wall="H" role="button" tabindex="0" aria-label="Blue horizontal wall">
+            <span class="stick-visual-h" aria-hidden="true"></span>
+          </div>
+          <div class="stick-handle" id="dragWallV-0" data-seat="0" data-wall="V" role="button" tabindex="0" aria-label="Blue vertical wall">
+            <span class="stick-visual-v" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Drag Proxy Element -->
+  <div id="dragProxy" class="drag-proxy hidden" aria-hidden="true"></div>
+
+  <!-- Winner Modal -->
+  <div class="modal-backdrop hidden" id="winnerModal" role="dialog" aria-modal="true" aria-labelledby="winnerTitle">
+    <div class="modal">
+      <div class="winner-swatch" id="winnerSwatch"></div>
+      <div>
+        <h2 id="winnerTitle">Blue Wins</h2>
+        <p id="winnerSub">Reached the opposite edge</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="rematchBtn" class="btn btn-primary">Play Again</button>
+        <button type="button" id="winnerMenuBtn" class="btn">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+       * 1. CONSTANTS & OFFICIAL 2 / 3 / 4 PLAYER BLOCKADE CONFIG
+       * ===================================================================== */
+      const GRID = 9;
+      const STORAGE_KEY = "blockade_234p_offline_v3";
+      const CPU_LABELS = ["Human", "Easy", "Hard"];
+
+      // Clockwise edges: 0=Bottom(Blue), 1=Left(Red), 2=Top(Green), 3=Right(Amber)
+      const SEATS_META = [
+        { id: 0, defaultName: "Blue",  sideLabel: "Bottom", light: "#7cc4ff", color: "#3b9eff", mid: "#2174cf", dark: "#113d75", start: [8, 4], goal: "top"    },
+        { id: 1, defaultName: "Red",   sideLabel: "Left",   light: "#fb7185", color: "#f04b4c", mid: "#c42b33", dark: "#73131b", start: [4, 0], goal: "right"  },
+        { id: 2, defaultName: "Green", sideLabel: "Top",    light: "#5ee391", color: "#22c55e", mid: "#179647", dark: "#0b5426", start: [0, 4], goal: "bottom" },
+        { id: 3, defaultName: "Amber", sideLabel: "Right",  light: "#fcd34d", color: "#f5b31a", mid: "#c98b08", dark: "#754d02", start: [4, 8], goal: "left"   }
+      ];
+
+      const PRESETS = {
+        2: { seatIds: [0, 2],       wallsPerPlayer: 10 },
+        3: { seatIds: [0, 1, 2],    wallsPerPlayer: 6  },
+        4: { seatIds: [0, 1, 2, 3], wallsPerPlayer: 5  }
+      };
+
+      /* =====================================================================
+       * 2. DOM REFERENCES
+       * ===================================================================== */
+      const menuView = document.getElementById("menuView");
+      const gameView = document.getElementById("gameView");
+      const playerCountGroup = document.getElementById("playerCountGroup");
+      const seatListEl = document.getElementById("seatList");
+      const playBtn = document.getElementById("playBtn");
+      const resumeBtn = document.getElementById("resumeBtn");
+
+      const backMenuBtn = document.getElementById("backMenuBtn");
+      const undoBtn = document.getElementById("undoBtn");
+      const soundBtn = document.getElementById("soundBtn");
+      const soundOnIcon = document.getElementById("soundOnIcon");
+      const soundOffIcon = document.getElementById("soundOffIcon");
+      const toastEl = document.getElementById("toast");
+
+      const topDockRow = document.getElementById("topDockRow");
+      const bottomDockRow = document.getElementById("bottomDockRow");
+      const quietBar = document.querySelector(".quiet-bar");
+      const boardFrame = document.getElementById("boardFrame");
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const dragProxy = document.getElementById("dragProxy");
+
+      const dockEls = [0, 1, 2, 3].map((id) => ({
+        root: document.getElementById(`dock-${id}`),
+        name: document.getElementById(`chipName-${id}`),
+        walls: document.getElementById(`chipWalls-${id}`),
+        dragH: document.getElementById(`dragWallH-${id}`),
+        dragV: document.getElementById(`dragWallV-${id}`)
+      }));
+
+      const winnerModal = document.getElementById("winnerModal");
+      const winnerSwatch = document.getElementById("winnerSwatch");
+      const winnerTitle = document.getElementById("winnerTitle");
+      const winnerSub = document.getElementById("winnerSub");
+      const rematchBtn = document.getElementById("rematchBtn");
+      const winnerMenuBtn = document.getElementById("winnerMenuBtn");
+
+      /* =====================================================================
+       * 3. WEB AUDIO SYNTHESIZER (100% OFFLINE)
+       * ===================================================================== */
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function tone(f0, f1, dur, type, vol, delay = 0) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f0, now);
+          if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), now + dur);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      const sfx = {
+        pickup() { tone(420, 520, 0.04, "sine", 0.06); },
+        snap() { tone(310, 290, 0.022, "triangle", 0.035); },
+        move() { tone(360, 210, 0.06, "triangle", 0.1); },
+        wall() {
+          tone(185, 95, 0.09, "triangle", 0.14, 0);
+          tone(285, 150, 0.05, "sine", 0.08, 0.02);
+        },
+        invalid() { tone(165, 120, 0.11, "sawtooth", 0.07); },
+        win() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f, 0.22, "triangle", 0.12, i * 0.09));
+        }
+      };
+
+      /* =====================================================================
+       * 4. STATE & STORAGE (WALLS STORE OWNER ID: -1 = EMPTY, 0..3 = PLAYER)
+       * ===================================================================== */
+      let setupConfig = {
+        count: 4,
+        seats: [
+          { id: 0, name: "Blue",  cpuLevel: 0 },
+          { id: 1, name: "Red",   cpuLevel: 0 },
+          { id: 2, name: "Green", cpuLevel: 0 },
+          { id: 3, name: "Amber", cpuLevel: 0 }
+        ]
+      };
+
+      let game = null;
+      let historyStack = [];
+      let desktopWallOrientation = "H";
+      let hoverWall = null;  // Desktop mouse hover preview { type, r, c, valid }
+      let dragState = null;  // Active mobile/desktop drag { pointerId, pointerType, type, clientX, clientY, snap: {r,c,valid,reason}|null, overBoard: boolean }
+      let pawnDrag = null;   // Active pawn drag { pointerId, fromR, fromC, clientX, clientY, target: {r,c}|null }
+      let cpuTimer = null;
+      let toastTimer = null;
+
+      function createWallGrid() {
+        return Array.from({ length: 8 }, () => Array(8).fill(-1));
+      }
+
+      function cloneWallGrid(g) {
+        return g.map((row) => row.slice());
+      }
+
+      function createFreshGame(config) {
+        const preset = PRESETS[config.count];
+        const players = preset.seatIds.map((id) => {
+          const meta = SEATS_META[id];
+          const seat = config.seats[id];
+          const cpuLevel = typeof seat.cpuLevel === "number" ? seat.cpuLevel : (seat.isCpu ? 2 : 0);
+          return {
+            id,
+            name: (seat.name || meta.defaultName).trim() || meta.defaultName,
+            cpuLevel,
+            isCpu: cpuLevel > 0,
+            r: meta.start[0],
+            c: meta.start[1],
+            goal: meta.goal,
+            wallsTotal: preset.wallsPerPlayer,
+            wallsLeft: preset.wallsPerPlayer
+          };
+        });
+
+        return {
+          players,
+          activeIdx: 0,
+          hWalls: createWallGrid(),
+          vWalls: createWallGrid(),
+          winnerId: null,
+          turnCount: 0,
+          lastAction: null
+        };
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toastEl.classList.remove("show"), 1500);
+      }
+
+      function saveGame() {
+        if (!game || game.winnerId !== null) return;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      function loadSavedGame() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.players) || !Array.isArray(parsed.hWalls)) return null;
+          // Ensure integer wall grids (-1 or 0..3)
+          if (typeof parsed.hWalls[0][0] !== "number") return null;
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function clearSavedGame() {
+        try {
+          window.localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      function pushUndoSnapshot() {
+        historyStack.push({
+          players: game.players.map((p) => ({ ...p })),
+          activeIdx: game.activeIdx,
+          hWalls: cloneWallGrid(game.hWalls),
+          vWalls: cloneWallGrid(game.vWalls),
+          winnerId: game.winnerId,
+          turnCount: game.turnCount,
+          lastAction: game.lastAction ? { ...game.lastAction } : null
+        });
+        if (historyStack.length > 40) historyStack.shift();
+      }
+
+      /* =====================================================================
+       * 5. EXACT BLOCKADE / QUORIDOR RULES ENGINE (2, 3 & 4 PLAYERS)
+       *    CRITICAL: Check !== -1 (never truthiness, since player 0 is Blue!)
+       * ===================================================================== */
+      function getCurrentPlayer() {
+        return game.players[game.activeIdx];
+      }
+
+      function isBlocked(r1, c1, r2, c2, hW = game.hWalls, vW = game.vWalls) {
+        if (r2 === r1 + 1 && c2 === c1) {
+          return (c1 <= 7 && hW[r1][c1] !== -1) || (c1 - 1 >= 0 && hW[r1][c1 - 1] !== -1);
+        }
+        if (r2 === r1 - 1 && c2 === c1) {
+          return (c1 <= 7 && hW[r2][c1] !== -1) || (c1 - 1 >= 0 && hW[r2][c1 - 1] !== -1);
+        }
+        if (c2 === c1 + 1 && r2 === r1) {
+          return (r1 <= 7 && vW[r1][c1] !== -1) || (r1 - 1 >= 0 && vW[r1 - 1][c1] !== -1);
+        }
+        if (c2 === c1 - 1 && r2 === r1) {
+          return (r1 <= 7 && vW[r1][c2] !== -1) || (r1 - 1 >= 0 && vW[r1 - 1][c2] !== -1);
+        }
+        return true;
+      }
+
+      function isOccupied(r, c, ignorePlayerId = -1) {
+        for (const p of game.players) {
+          if (p.id !== ignorePlayerId && p.r === r && p.c === c) return true;
+        }
+        return false;
+      }
+
+      function isGoalSquare(r, c, goal) {
+        if (goal === "top") return r === 0;
+        if (goal === "bottom") return r === GRID - 1;
+        if (goal === "right") return c === GRID - 1;
+        if (goal === "left") return c === 0;
+        return false;
+      }
+
+      function getLegalMoves(player) {
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        const seen = new Set();
+        const moves = [];
+        const addMove = (r, c) => {
+          const k = `${r},${c}`;
+          if (!seen.has(k)) {
+            seen.add(k);
+            moves.push({ r, c });
+          }
+        };
+
+        for (const [dr, dc] of dirs) {
+          const nr = player.r + dr;
+          const nc = player.c + dc;
+          if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+          if (isBlocked(player.r, player.c, nr, nc)) continue;
+
+          if (!isOccupied(nr, nc, player.id)) {
+            addMove(nr, nc);
+          } else {
+            const jr = nr + dr;
+            const jc = nc + dc;
+            const canStraightJump =
+              jr >= 0 && jr < GRID && jc >= 0 && jc < GRID &&
+              !isBlocked(nr, nc, jr, jc) &&
+              !isOccupied(jr, jc, player.id);
+
+            if (canStraightJump) {
+              addMove(jr, jc);
+            } else {
+              const sideDirs = [[-dc, dr], [dc, -dr]];
+              for (const [sdr, sdc] of sideDirs) {
+                const sr = nr + sdr;
+                const sc = nc + sdc;
+                if (sr < 0 || sr >= GRID || sc < 0 || sc >= GRID) continue;
+                if (!isBlocked(nr, nc, sr, sc) && !isOccupied(sr, sc, player.id)) {
+                  addMove(sr, sc);
+                }
+              }
+            }
+          }
+        }
+        return moves;
+      }
+
+      function canPlaceWallGeometry(type, r, c, hW = game.hWalls, vW = game.vWalls) {
+        if (r < 0 || r > 7 || c < 0 || c > 7) return false;
+        if (type === "H") {
+          if (hW[r][c] !== -1) return false;
+          if (c > 0 && hW[r][c - 1] !== -1) return false;
+          if (c < 7 && hW[r][c + 1] !== -1) return false;
+          if (vW[r][c] !== -1) return false;
+          return true;
+        } else {
+          if (vW[r][c] !== -1) return false;
+          if (r > 0 && vW[r - 1][c] !== -1) return false;
+          if (r < 7 && vW[r + 1][c] !== -1) return false;
+          if (hW[r][c] !== -1) return false;
+          return true;
+        }
+      }
+
+      function shortestPathDist(r0, c0, goal, hW = game.hWalls, vW = game.vWalls) {
+        if (isGoalSquare(r0, c0, goal)) return 0;
+        const visited = new Uint8Array(GRID * GRID);
+        const queueR = new Int8Array(GRID * GRID);
+        const queueC = new Int8Array(GRID * GRID);
+        const queueD = new Int16Array(GRID * GRID);
+        let head = 0, tail = 0;
+
+        visited[r0 * GRID + c0] = 1;
+        queueR[tail] = r0;
+        queueC[tail] = c0;
+        queueD[tail] = 0;
+        tail++;
+
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (head < tail) {
+          const r = queueR[head];
+          const c = queueC[head];
+          const d = queueD[head];
+          head++;
+
+          for (let i = 0; i < 4; i++) {
+            const nr = r + dirs[i][0];
+            const nc = c + dirs[i][1];
+            if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+            const idx = nr * GRID + nc;
+            if (visited[idx]) continue;
+            if (isBlocked(r, c, nr, nc, hW, vW)) continue;
+            if (isGoalSquare(nr, nc, goal)) return d + 1;
+            visited[idx] = 1;
+            queueR[tail] = nr;
+            queueC[tail] = nc;
+            queueD[tail] = d + 1;
+            tail++;
+          }
+        }
+        return -1;
+      }
+
+      function validateWall(type, r, c) {
+        const player = getCurrentPlayer();
+        if (player.wallsLeft <= 0) return { ok: false, reason: "No walls left", trappedIds: [] };
+        if (!canPlaceWallGeometry(type, r, c)) return { ok: false, reason: "Overlaps existing wall", trappedIds: [] };
+
+        const grid = type === "H" ? game.hWalls : game.vWalls;
+        grid[r][c] = player.id;
+        const trappedIds = [];
+        for (const p of game.players) {
+          if (shortestPathDist(p.r, p.c, p.goal) === -1) {
+            trappedIds.push(p.id);
+          }
+        }
+        grid[r][c] = -1;
+
+        if (trappedIds.length > 0) {
+          const names = trappedIds.map((id) => {
+            const pl = game.players.find((x) => x.id === id);
+            return pl ? pl.name : "Player";
+          });
+          return {
+            ok: false,
+            reason: `Blocks ${names.join(" & ")}'s only path`,
+            trappedIds
+          };
+        }
+        return { ok: true, reason: "", trappedIds: [] };
+      }
+
+      /* =====================================================================
+       * 6. EXECUTING MOVES, WALLS, UNDO & SMART BFS CPU (EASY / HARD)
+       * ===================================================================== */
+      let pawnAnim = null;
+      let wallPopAnim = null;
+      let trappedPulse = null;
+
+      function finishTurn(movedPlayer) {
+        hoverWall = null;
+        game.turnCount += 1;
+
+        if (isGoalSquare(movedPlayer.r, movedPlayer.c, movedPlayer.goal)) {
+          game.winnerId = movedPlayer.id;
+          sfx.win();
+          clearSavedGame();
+          updateHUD();
+          showWinnerModal(movedPlayer);
+          return;
+        }
+
+        game.activeIdx = (game.activeIdx + 1) % game.players.length;
+        updateHUD();
+        saveGame();
+        maybeScheduleCpu();
+      }
+
+      function commitPawnMove(toR, toC) {
+        if (!game || game.winnerId !== null || pawnAnim) return;
+        const player = getCurrentPlayer();
+        const legal = getLegalMoves(player);
+        if (!legal.some((m) => m.r === toR && m.c === toC)) return;
+
+        ensureAudio();
+        pushUndoSnapshot();
+        const fromR = player.r;
+        const fromC = player.c;
+        player.r = toR;
+        player.c = toC;
+        game.lastAction = { kind: "move", playerId: player.id, fromR, fromC, toR, toC };
+        sfx.move();
+
+        pawnAnim = {
+          playerId: player.id,
+          fromR,
+          fromC,
+          toR,
+          toC,
+          elapsed: 0,
+          duration: 175
+        };
+
+        finishTurn(player);
+      }
+
+      function commitWallPlacement(type, r, c) {
+        if (!game || game.winnerId !== null || pawnAnim) return;
+        const check = validateWall(type, r, c);
+        if (!check.ok) {
+          sfx.invalid();
+          if (check.trappedIds && check.trappedIds.length > 0) {
+            trappedPulse = { ids: check.trappedIds.slice(), elapsed: 0, duration: 900 };
+          }
+          showToast(check.reason);
+          return;
+        }
+
+        ensureAudio();
+        pushUndoSnapshot();
+        const player = getCurrentPlayer();
+        if (type === "H") game.hWalls[r][c] = player.id;
+        else game.vWalls[r][c] = player.id;
+        player.wallsLeft -= 1;
+        game.lastAction = { kind: "wall", playerId: player.id, type, r, c };
+        sfx.wall();
+
+        wallPopAnim = { type, r, c, elapsed: 0, duration: 200 };
+        finishTurn(player);
+      }
+
+      function undoLastMove() {
+        if (!game || historyStack.length === 0) return;
+        if (cpuTimer) {
+          window.clearTimeout(cpuTimer);
+          cpuTimer = null;
+        }
+        let snap = historyStack.pop();
+        while (historyStack.length > 0 && snap.players[snap.activeIdx].isCpu) {
+          snap = historyStack.pop();
+        }
+        game = snap;
+        hoverWall = null;
+        endWallDrag(true);
+        pawnDrag = null;
+        pawnAnim = null;
+        wallPopAnim = null;
+        winnerModal.classList.add("hidden");
+        updateHUD();
+        saveGame();
+      }
+
+      function computeCpuAction(player) {
+        const level = player.cpuLevel || 2;
+        const legal = getLegalMoves(player);
+        for (const m of legal) {
+          if (isGoalSquare(m.r, m.c, player.goal)) return { kind: "move", r: m.r, c: m.c };
+        }
+
+        const myDist = shortestPathDist(player.r, player.c, player.goal);
+        const opponents = game.players.filter((p) => p.id !== player.id);
+        const oppBaseDists = new Map();
+        let leader = opponents[0];
+        let leaderDist = Infinity;
+        for (const opp of opponents) {
+          const d = shortestPathDist(opp.r, opp.c, opp.goal);
+          oppBaseDists.set(opp.id, d);
+          if (d < leaderDist) {
+            leaderDist = d;
+            leader = opp;
+          }
+        }
+
+        const scoredMoves = legal.map((m) => {
+          const d = shortestPathDist(m.r, m.c, player.goal);
+          const centerBias = (Math.abs(m.r - 4) + Math.abs(m.c - 4)) * 0.02;
+          return { m, score: d + centerBias };
+        }).sort((a, b) => a.score - b.score);
+
+        // Easy CPU: occasional suboptimal move and lighter wall usage
+        if (level === 1) {
+          if (player.wallsLeft > 0 && leaderDist <= 3 && Math.random() < 0.42) {
+            let easyWall = null;
+            let bestGain = 1.6;
+            for (const type of ["H", "V"]) {
+              for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                  if (Math.abs(r - leader.r) > 1 || Math.abs(c - leader.c) > 1) continue;
+                  if (!canPlaceWallGeometry(type, r, c)) continue;
+                  const grid = type === "H" ? game.hWalls : game.vWalls;
+                  grid[r][c] = player.id;
+                  let valid = true, newLeaderDist = -1, newMyDist = -1;
+                  for (const p of game.players) {
+                    const d = shortestPathDist(p.r, p.c, p.goal);
+                    if (d === -1) { valid = false; break; }
+                    if (p.id === leader.id) newLeaderDist = d;
+                    if (p.id === player.id) newMyDist = d;
+                  }
+                  grid[r][c] = -1;
+                  if (!valid) continue;
+                  const gain = (newLeaderDist - leaderDist) - (newMyDist - myDist);
+                  if (gain > bestGain) { bestGain = gain; easyWall = { kind: "wall", type, r, c }; }
+                }
+              }
+            }
+            if (easyWall) return easyWall;
+          }
+          if (scoredMoves.length > 1 && Math.random() < 0.24) {
+            return { kind: "move", r: scoredMoves[1].m.r, c: scoredMoves[1].m.c };
+          }
+          return { kind: "move", r: scoredMoves[0].m.r, c: scoredMoves[0].m.c };
+        }
+
+        // Hard CPU: strategic wall search across leading threats
+        const shouldConsiderWall = player.wallsLeft > 0 && (leaderDist <= myDist + 1 || leaderDist <= 4);
+        if (shouldConsiderWall) {
+          let bestWall = null;
+          let bestGain = leaderDist <= 2 ? 0.9 : 1.35;
+
+          for (const type of ["H", "V"]) {
+            for (let r = 0; r < 8; r++) {
+              for (let c = 0; c < 8; c++) {
+                const nearThreat = opponents.some((opp) => Math.abs(r - opp.r) <= 2 && Math.abs(c - opp.c) <= 2);
+                if (!nearThreat) continue;
+                if (!canPlaceWallGeometry(type, r, c)) continue;
+
+                const grid = type === "H" ? game.hWalls : game.vWalls;
+                grid[r][c] = player.id;
+                let valid = true;
+                let newLeaderDist = -1;
+                let newMyDist = -1;
+                let otherDelta = 0;
+                for (const p of game.players) {
+                  const d = shortestPathDist(p.r, p.c, p.goal);
+                  if (d === -1) { valid = false; break; }
+                  if (p.id === leader.id) newLeaderDist = d;
+                  else if (p.id === player.id) newMyDist = d;
+                  else otherDelta += (d - (oppBaseDists.get(p.id) || d));
+                }
+                grid[r][c] = -1;
+
+                if (!valid) continue;
+                const gain = (newLeaderDist - leaderDist) * 1.25 - (newMyDist - myDist) * 1.15 + otherDelta * 0.2;
+                if (gain > bestGain) {
+                  bestGain = gain;
+                  bestWall = { kind: "wall", type, r, c };
+                }
+              }
+            }
+          }
+          if (bestWall) return bestWall;
+        }
+
+        return { kind: "move", r: scoredMoves[0].m.r, c: scoredMoves[0].m.c };
+      }
+
+      function maybeScheduleCpu() {
+        if (cpuTimer) { window.clearTimeout(cpuTimer); cpuTimer = null; }
+        if (!game || game.winnerId !== null || gameView.classList.contains("hidden")) return;
+        const p = getCurrentPlayer();
+        if (!p.isCpu) return;
+
+        cpuTimer = window.setTimeout(() => {
+          cpuTimer = null;
+          if (!game || game.winnerId !== null || getCurrentPlayer().id !== p.id) return;
+          const act = computeCpuAction(p);
+          if (act.kind === "wall") commitWallPlacement(act.type, act.r, act.c);
+          else commitPawnMove(act.r, act.c);
+        }, 420);
+      }
+
+      /* =====================================================================
+       * 7. 60 FPS SCULPTED BOARD, OWNER-COLORED 3D WALLS & 3D PAWNS
+       * ===================================================================== */
+      let boardPx = 520;
+      let cellPx = 46;
+      let groovePx = 10;
+      let padPx = 14;
+
+      const boardCache = document.createElement("canvas");
+      const boardCtx = boardCache.getContext("2d");
+      let lastTs = 0;
+      let rafId = null;
+
+      function cellCenter(r, c) {
+        return {
+          x: padPx + c * (cellPx + groovePx) + cellPx / 2,
+          y: padPx + r * (cellPx + groovePx) + cellPx / 2
+        };
+      }
+
+      function wallIntersectionCenter(r, c) {
+        return {
+          x: padPx + (c + 1) * cellPx + c * groovePx + groovePx / 2,
+          y: padPx + (r + 1) * cellPx + r * groovePx + groovePx / 2
+        };
+      }
+
+      function renderStaticBoard() {
+        const dpr = window.devicePixelRatio || 1;
+        boardCache.width = Math.floor(boardPx * dpr);
+        boardCache.height = Math.floor(boardPx * dpr);
+        boardCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const c = boardCtx;
+
+        // Recessed deep midnight-indigo groove bed
+        const bgGrad = c.createLinearGradient(0, 0, boardPx, boardPx);
+        bgGrad.addColorStop(0, "#0f1026");
+        bgGrad.addColorStop(1, "#090a19");
+        c.fillStyle = bgGrad;
+        c.fillRect(0, 0, boardPx, boardPx);
+
+        // Goal-edge accent strips matching each active player's color
+        if (game) {
+          const stripT = Math.max(4, padPx * 0.36);
+          const inset = padPx;
+          const span = boardPx - padPx * 2;
+          game.players.forEach((p) => {
+            const meta = SEATS_META[p.id];
+            c.fillStyle = meta.color;
+            c.globalAlpha = 0.9;
+            if (p.goal === "top") {
+              c.beginPath(); c.roundRect(inset, (padPx - stripT) / 2, span, stripT, stripT / 2); c.fill();
+            } else if (p.goal === "bottom") {
+              c.beginPath(); c.roundRect(inset, boardPx - (padPx + stripT) / 2, span, stripT, stripT / 2); c.fill();
+            } else if (p.goal === "right") {
+              c.beginPath(); c.roundRect(boardPx - (padPx + stripT) / 2, inset, stripT, span, stripT / 2); c.fill();
+            } else if (p.goal === "left") {
+              c.beginPath(); c.roundRect((padPx - stripT) / 2, inset, stripT, span, stripT / 2); c.fill();
+            }
+          });
+          c.globalAlpha = 1;
+        }
+
+        // 9x9 Sculpted Satin Indigo-Slate Tiles
+        const radius = Math.max(4, cellPx * 0.14);
+        for (let r = 0; r < GRID; r++) {
+          for (let col = 0; col < GRID; col++) {
+            const x = padPx + col * (cellPx + groovePx);
+            const y = padPx + r * (cellPx + groovePx);
+
+            c.beginPath();
+            c.roundRect(x, y + 1.6, cellPx, cellPx, radius);
+            c.fillStyle = "rgba(2, 2, 12, 0.65)";
+            c.fill();
+
+            const tGrad = c.createLinearGradient(x, y, x + cellPx, y + cellPx);
+            tGrad.addColorStop(0, "#2c3158");
+            tGrad.addColorStop(1, "#202444");
+            c.beginPath();
+            c.roundRect(x, y, cellPx, cellPx, radius);
+            c.fillStyle = tGrad;
+            c.fill();
+
+            c.strokeStyle = "rgba(180, 196, 255, 0.14)";
+            c.lineWidth = 1;
+            c.stroke();
+          }
+        }
+
+        // Subtle groove intersection anchor dots so wall snap points are readable
+        c.fillStyle = "rgba(165, 180, 252, 0.18)";
+        for (let r = 0; r < 8; r++) {
+          for (let col = 0; col < 8; col++) {
+            const pt = wallIntersectionCenter(r, col);
+            c.beginPath();
+            c.arc(pt.x, pt.y, Math.max(1.2, groovePx * 0.15), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+
+      function resizeCanvas() {
+        const isSmall = window.innerWidth <= 540;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pCount = game ? game.players.length : 4;
+        const outerPadX = isSmall ? 16 : 28;
+        const topRowH = pCount === 4 ? (isSmall ? 70 : 76) : (isSmall ? 50 : 54);
+        const botRowH = pCount >= 3 ? (isSmall ? 70 : 76) : (isSmall ? 50 : 54);
+        const quietBarH = 38;
+        const gapsAndPadY = isSmall ? 34 : 46;
+
+        const maxW = vw - outerPadX;
+        const maxH = vh - (quietBarH + topRowH + botRowH + gapsAndPadY);
+        const frameSide = Math.max(260, Math.min(540, Math.floor(Math.min(maxW, maxH))));
+
+        boardFrame.style.width = `${frameSide}px`;
+        boardFrame.style.height = `${frameSide}px`;
+        topDockRow.style.width = `${frameSide}px`;
+        bottomDockRow.style.width = `${frameSide}px`;
+        if (quietBar) quietBar.style.width = `${frameSide}px`;
+
+        const padFrame = isSmall ? 14 : 18;
+        const side = Math.max(240, frameSide - padFrame);
+        const dpr = window.devicePixelRatio || 1;
+        boardPx = side;
+        padPx = Math.max(9, Math.round(boardPx * 0.028));
+        const usable = boardPx - padPx * 2;
+        cellPx = usable / (9 + 8 * 0.22);
+        groovePx = cellPx * 0.22;
+
+        canvas.width = Math.floor(boardPx * dpr);
+        canvas.height = Math.floor(boardPx * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderStaticBoard();
+      }
+
+      /* Draw a 3D wall colored specifically by the player who placed it */
+      function drawWall(type, r, c, ownerId, style, scale = 1) {
+        const meta = SEATS_META[ownerId] || SEATS_META[0];
+        const center = wallIntersectionCenter(r, c);
+        const len = (cellPx * 2 + groovePx) * scale;
+        const thick = Math.max(6, groovePx * 0.94) * scale;
+        const w = type === "H" ? len : thick;
+        const h = type === "H" ? thick : len;
+        const x = center.x - w / 2;
+        const y = center.y - h / 2;
+        const rad = thick * 0.44;
+
+        ctx.save();
+        if (style === "solid") {
+          ctx.shadowColor = "rgba(12, 8, 5, 0.48)";
+          ctx.shadowBlur = 6;
+          ctx.shadowOffsetY = 2;
+
+          const g = type === "H"
+            ? ctx.createLinearGradient(x, y, x, y + h)
+            : ctx.createLinearGradient(x, y, x + w, y);
+          g.addColorStop(0, meta.light);
+          g.addColorStop(0.45, meta.color);
+          g.addColorStop(1, meta.dark);
+
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, rad);
+          ctx.fillStyle = g;
+          ctx.fill();
+
+          ctx.shadowColor = "transparent";
+          ctx.strokeStyle = meta.dark;
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+
+          // Subtle glossy top highlight ridge
+          ctx.beginPath();
+          if (type === "H") {
+            ctx.roundRect(x + 3, y + 1.2, Math.max(2, w - 6), Math.max(1.5, h * 0.24), rad);
+          } else {
+            ctx.roundRect(x + 1.2, y + 3, Math.max(1.5, w * 0.24), Math.max(2, h - 6), rad);
+          }
+          ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+          ctx.fill();
+        } else if (style === "valid") {
+          // Crisp snapped preview in the active player's color + bright outline
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, rad);
+          ctx.fillStyle = meta.color;
+          ctx.globalAlpha = 0.78;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          // Illegal drop preview
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, rad);
+          ctx.fillStyle = "rgba(212, 56, 44, 0.55)";
+          ctx.fill();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = "#ffd6d3";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPawn3D(px, py, meta, isActive, nowSec, lift = 0) {
+        const r = cellPx * 0.34;
+
+        if (isActive) {
+          const pulse = 0.5 + 0.5 * Math.sin(nowSec * 5.2);
+          ctx.beginPath();
+          ctx.ellipse(px, py + r * 0.24, r * (1.06 + pulse * 0.14), r * (0.64 + pulse * 0.08), 0, 0, Math.PI * 2);
+          ctx.strokeStyle = meta.color;
+          ctx.globalAlpha = 0.45 + pulse * 0.35;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        const sScale = Math.max(0.6, 1 - lift / (cellPx * 1.3));
+        ctx.beginPath();
+        ctx.ellipse(px + 1, py + r * 0.28, r * 0.88 * sScale, r * 0.5 * sScale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(18, 13, 9, ${0.34 * sScale})`;
+        ctx.fill();
+
+        const baseY = py - lift;
+
+        ctx.beginPath();
+        ctx.ellipse(px, baseY + r * 0.14, r * 0.78, r * 0.44, 0, 0, Math.PI * 2);
+        ctx.fillStyle = meta.mid;
+        ctx.fill();
+        ctx.strokeStyle = meta.dark;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const headY = baseY - r * 0.58;
+        const headR = r * 0.52;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 0.62, baseY + r * 0.08);
+        ctx.quadraticCurveTo(px - r * 0.32, baseY - r * 0.22, px - headR * 0.72, headY + headR * 0.4);
+        ctx.lineTo(px + headR * 0.72, headY + headR * 0.4);
+        ctx.quadraticCurveTo(px + r * 0.32, baseY - r * 0.22, px + r * 0.62, baseY + r * 0.08);
+        ctx.closePath();
+
+        const bodyG = ctx.createLinearGradient(px - r * 0.65, baseY, px + r * 0.65, baseY);
+        bodyG.addColorStop(0, meta.dark);
+        bodyG.addColorStop(0.32, meta.color);
+        bodyG.addColorStop(0.5, "#ffffff");
+        bodyG.addColorStop(0.65, meta.color);
+        bodyG.addColorStop(1, meta.dark);
+        ctx.fillStyle = bodyG;
+        ctx.fill();
+        ctx.strokeStyle = meta.dark;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(px, headY, headR, 0, Math.PI * 2);
+        const headG = ctx.createRadialGradient(
+          px - headR * 0.34, headY - headR * 0.34, headR * 0.08,
+          px, headY, headR * 1.05
+        );
+        headG.addColorStop(0, "#ffffff");
+        headG.addColorStop(0.25, meta.color);
+        headG.addColorStop(0.8, meta.mid);
+        headG.addColorStop(1, meta.dark);
+        ctx.fillStyle = headG;
+        ctx.fill();
+        ctx.strokeStyle = meta.dark;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(px - headR * 0.3, headY - headR * 0.3, headR * 0.22, headR * 0.13, -Math.PI / 4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fill();
+      }
+
+      function drawFrame(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(48, ts - lastTs);
+        lastTs = ts;
+        const nowSec = ts / 1000;
+
+        if (pawnAnim) {
+          pawnAnim.elapsed += dt;
+          if (pawnAnim.elapsed >= pawnAnim.duration) pawnAnim = null;
+        }
+        if (wallPopAnim) {
+          wallPopAnim.elapsed += dt;
+          if (wallPopAnim.elapsed >= wallPopAnim.duration) wallPopAnim = null;
+        }
+        if (trappedPulse) {
+          trappedPulse.elapsed += dt;
+          if (trappedPulse.elapsed >= trappedPulse.duration) trappedPulse = null;
+        }
+
+        if (!gameView.classList.contains("hidden") && game) {
+          ctx.clearRect(0, 0, boardPx, boardPx);
+          ctx.drawImage(boardCache, 0, 0, boardPx, boardPx);
+
+          const current = getCurrentPlayer();
+
+          // 0a. Active player's destination-edge glow rail
+          if (game.winnerId === null) {
+            const curMeta = SEATS_META[current.id];
+            const railPulse = 0.55 + 0.45 * Math.sin(nowSec * 4.2);
+            const stripT = Math.max(4.5, padPx * 0.44);
+            const inset = padPx;
+            const span = boardPx - padPx * 2;
+            ctx.save();
+            ctx.fillStyle = curMeta.light;
+            ctx.shadowColor = curMeta.light;
+            ctx.shadowBlur = 10 * railPulse;
+            ctx.globalAlpha = 0.65 + 0.35 * railPulse;
+            ctx.beginPath();
+            if (current.goal === "top") ctx.roundRect(inset, (padPx - stripT) / 2, span, stripT, stripT / 2);
+            else if (current.goal === "bottom") ctx.roundRect(inset, boardPx - (padPx + stripT) / 2, span, stripT, stripT / 2);
+            else if (current.goal === "right") ctx.roundRect(boardPx - (padPx + stripT) / 2, inset, stripT, span, stripT / 2);
+            else if (current.goal === "left") ctx.roundRect((padPx - stripT) / 2, inset, stripT, span, stripT / 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 0b. Last-move ghost ring on vacated square
+          if (game.lastAction && game.lastAction.kind === "move") {
+            const laMeta = SEATS_META[game.lastAction.playerId] || SEATS_META[0];
+            const fromPt = cellCenter(game.lastAction.fromR, game.lastAction.fromC);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(fromPt.x, fromPt.y, cellPx * 0.24, 0, Math.PI * 2);
+            ctx.strokeStyle = laMeta.color;
+            ctx.globalAlpha = 0.42;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 3]);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 1. Legal move dots (hidden while dragging a wall stick)
+          if (game.winnerId === null && !current.isCpu && !pawnAnim && !dragState) {
+            const moves = getLegalMoves(current);
+            const meta = SEATS_META[current.id];
+            const dotR = cellPx * 0.165;
+            moves.forEach((m) => {
+              const pt = cellCenter(m.r, m.c);
+              const isDragTarget = pawnDrag && pawnDrag.target && pawnDrag.target.r === m.r && pawnDrag.target.c === m.c;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, isDragTarget ? dotR * 1.45 : dotR, 0, Math.PI * 2);
+              ctx.fillStyle = meta.color;
+              ctx.globalAlpha = isDragTarget ? 0.42 : 0.25;
+              ctx.fill();
+
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, dotR * 0.58, 0, Math.PI * 2);
+              ctx.globalAlpha = 0.88;
+              ctx.fill();
+              ctx.globalAlpha = 1;
+            });
+          }
+
+          // 2. Placed Walls (each rendered in its OWN placer's color!)
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const hOwner = game.hWalls[r][c];
+              if (hOwner !== -1) {
+                let s = 1;
+                if (wallPopAnim && wallPopAnim.type === "H" && wallPopAnim.r === r && wallPopAnim.c === c) {
+                  const t = Math.min(1, wallPopAnim.elapsed / wallPopAnim.duration);
+                  s = 0.82 + 0.18 * (1 - Math.pow(1 - t, 3));
+                }
+                drawWall("H", r, c, hOwner, "solid", s);
+              }
+              const vOwner = game.vWalls[r][c];
+              if (vOwner !== -1) {
+                let s = 1;
+                if (wallPopAnim && wallPopAnim.type === "V" && wallPopAnim.r === r && wallPopAnim.c === c) {
+                  const t = Math.min(1, wallPopAnim.elapsed / wallPopAnim.duration);
+                  s = 0.82 + 0.18 * (1 - Math.pow(1 - t, 3));
+                }
+                drawWall("V", r, c, vOwner, "solid", s);
+              }
+            }
+          }
+
+          // Subtle highlight rim on the most recently placed wall
+          if (game.lastAction && game.lastAction.kind === "wall") {
+            const lw = game.lastAction;
+            const center = wallIntersectionCenter(lw.r, lw.c);
+            const len = cellPx * 2 + groovePx;
+            const thick = Math.max(6, groovePx * 0.94);
+            const w = lw.type === "H" ? len : thick;
+            const h = lw.type === "H" ? thick : len;
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(center.x - w / 2 - 1.5, center.y - h / 2 - 1.5, w + 3, h + 3, thick * 0.5);
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. Snapped Wall Preview (Drag-and-Drop takes priority over Desktop Hover)
+          if (dragState && dragState.snap && game.winnerId === null) {
+            drawWall(
+              dragState.type,
+              dragState.snap.r,
+              dragState.snap.c,
+              current.id,
+              dragState.snap.valid ? "valid" : "invalid",
+              1.03
+            );
+          } else if (hoverWall && !dragState && game.winnerId === null && !current.isCpu) {
+            drawWall(
+              hoverWall.type,
+              hoverWall.r,
+              hoverWall.c,
+              current.id,
+              hoverWall.valid ? "valid" : "invalid",
+              1
+            );
+          }
+
+          // 4. Pawns sorted top-to-bottom
+          const drawList = game.players.map((p) => {
+            let pt = cellCenter(p.r, p.c);
+            let lift = 0;
+            if (pawnAnim && pawnAnim.playerId === p.id) {
+              const fromPt = cellCenter(pawnAnim.fromR, pawnAnim.fromC);
+              const toPt = cellCenter(pawnAnim.toR, pawnAnim.toC);
+              const t = Math.min(1, pawnAnim.elapsed / pawnAnim.duration);
+              const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+              pt = {
+                x: fromPt.x + (toPt.x - fromPt.x) * ease,
+                y: fromPt.y + (toPt.y - fromPt.y) * ease
+              };
+              lift = Math.sin(t * Math.PI) * cellPx * 0.36;
+            } else if (pawnDrag && p.id === current.id) {
+              const rect = canvas.getBoundingClientRect();
+              pt = {
+                x: Math.max(padPx, Math.min(boardPx - padPx, pawnDrag.clientX - rect.left)),
+                y: Math.max(padPx, Math.min(boardPx - padPx, pawnDrag.clientY - rect.top))
+              };
+              lift = cellPx * 0.28;
+            }
+            return { p, pt, lift };
+          });
+
+          const liveTrapped = new Set();
+          if (dragState && dragState.snap && !dragState.snap.valid && dragState.snap.trappedIds) {
+            dragState.snap.trappedIds.forEach((id) => liveTrapped.add(id));
+          } else if (hoverWall && !hoverWall.valid && hoverWall.trappedIds) {
+            hoverWall.trappedIds.forEach((id) => liveTrapped.add(id));
+          }
+          if (trappedPulse) {
+            trappedPulse.ids.forEach((id) => liveTrapped.add(id));
+          }
+
+          drawList.sort((a, b) => a.pt.y - b.pt.y);
+          drawList.forEach(({ p, pt, lift }) => {
+            if (liveTrapped.has(p.id)) {
+              const pulse = 0.5 + 0.5 * Math.sin(nowSec * 14);
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, cellPx * (0.42 + pulse * 0.08), 0, Math.PI * 2);
+              ctx.fillStyle = "rgba(212, 56, 44, 0.24)";
+              ctx.fill();
+              ctx.strokeStyle = "#d4382c";
+              ctx.lineWidth = 2.6;
+              ctx.stroke();
+              ctx.restore();
+            }
+            drawPawn3D(pt.x, pt.y, SEATS_META[p.id], p.id === current.id && game.winnerId === null, nowSec, lift);
+          });
+        }
+
+        rafId = window.requestAnimationFrame(drawFrame);
+      }
+
+      /* =====================================================================
+       * 8. MOBILE DRAG-AND-DROP STICK ENGINE + DESKTOP HOVER & PAWN DRAG
+       * ===================================================================== */
+      function classifyBoardPoint(x, y) {
+        const step = cellPx + groovePx;
+        const rx = x - padPx;
+        const ry = y - padPx;
+
+        const ic = Math.max(0, Math.min(7, Math.round((rx - cellPx - groovePx / 2) / step)));
+        const ir = Math.max(0, Math.min(7, Math.round((ry - cellPx - groovePx / 2) / step)));
+        const iPt = wallIntersectionCenter(ir, ic);
+        const distToIntersection = Math.hypot(x - iPt.x, y - iPt.y);
+
+        const col = Math.floor(rx / step);
+        const row = Math.floor(ry / step);
+        const inCellX = rx - col * step;
+        const inCellY = ry - row * step;
+        const insideCell =
+          row >= 0 && row < GRID && col >= 0 && col < GRID &&
+          inCellX >= 0 && inCellX <= cellPx && inCellY >= 0 && inCellY <= cellPx;
+
+        const inGrooveX = rx >= 0 && inCellX > cellPx;
+        const inGrooveY = ry >= 0 && inCellY > cellPx;
+
+        return { row, col, insideCell, inGrooveX, inGrooveY, ir, ic, distToIntersection };
+      }
+
+      /* Directional touch offset so every player's fingertip never hides the snapped wall */
+      function getSeatTouchOffset(seatId, pointerType, dist = 52) {
+        if (pointerType !== "touch") return { dx: 0, dy: 0 };
+        // Top-row docks (Green=2, Amber=3) drag downward; Bottom-row docks (Blue=0, Red=1) drag upward
+        if (seatId === 2 || seatId === 3) return { dx: 0, dy: dist };
+        return { dx: 0, dy: -dist };
+      }
+
+      function updateDragProxyVisual() {
+        if (!dragState) {
+          dragProxy.classList.add("hidden");
+          return;
+        }
+        const current = getCurrentPlayer();
+        const meta = SEATS_META[current.id];
+        const len = Math.round(cellPx * 2 + groovePx);
+        const thick = Math.max(8, Math.round(groovePx * 1.05));
+        const isH = dragState.type === "H";
+
+        dragProxy.style.width = `${isH ? len : thick}px`;
+        dragProxy.style.height = `${isH ? thick : len}px`;
+        dragProxy.style.background = isH
+          ? `linear-gradient(180deg, ${meta.light} 0%, ${meta.color} 55%, ${meta.dark} 100%)`
+          : `linear-gradient(90deg, ${meta.light} 0%, ${meta.color} 55%, ${meta.dark} 100%)`;
+
+        const off = getSeatTouchOffset(current.id, dragState.pointerType, 52);
+        dragProxy.style.left = `${dragState.clientX + off.dx}px`;
+        dragProxy.style.top = `${dragState.clientY + off.dy}px`;
+        dragProxy.style.opacity = dragState.snap ? "0" : "0.95";
+        dragProxy.classList.remove("hidden");
+      }
+
+      function computeDragSnap(clientX, clientY, pointerType, type) {
+        const rect = canvas.getBoundingClientRect();
+        const current = getCurrentPlayer();
+        const off = getSeatTouchOffset(current.id, pointerType, 52);
+        const x = clientX + off.dx - rect.left;
+        const y = clientY + off.dy - rect.top;
+
+        const margin = cellPx * 0.55;
+        const overBoard = x >= -margin && x <= rect.width + margin && y >= -margin && y <= rect.height + margin;
+        if (!overBoard) return { overBoard: false, snap: null };
+
+        const clampedX = Math.max(padPx, Math.min(rect.width - padPx, x));
+        const clampedY = Math.max(padPx, Math.min(rect.height - padPx, y));
+        const info = classifyBoardPoint(clampedX, clampedY);
+        const check = validateWall(type, info.ir, info.ic);
+        return {
+          overBoard: true,
+          snap: { r: info.ir, c: info.ic, valid: check.ok, reason: check.reason, trappedIds: check.trappedIds }
+        };
+      }
+
+      function startWallDrag(seatId, type, event) {
+        if (!game || game.winnerId !== null || pawnAnim) return;
+        const current = getCurrentPlayer();
+        if (current.id !== seatId || current.isCpu || current.wallsLeft <= 0) return;
+
+        event.preventDefault();
+        try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+        ensureAudio();
+        sfx.pickup();
+
+        const res = computeDragSnap(event.clientX, event.clientY, event.pointerType, type);
+        dragState = {
+          pointerId: event.pointerId,
+          pointerType: event.pointerType,
+          seatId,
+          type,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          overBoard: res.overBoard,
+          snap: res.snap
+        };
+        hoverWall = null;
+        dockEls[seatId].dragH.classList.toggle("dragging-source", type === "H");
+        dockEls[seatId].dragV.classList.toggle("dragging-source", type === "V");
+        updateDragProxyVisual();
+      }
+
+      function endWallDrag(cancelled) {
+        if (!dragState) return;
+        const finished = dragState;
+        dragState = null;
+        dockEls.forEach((d) => {
+          d.dragH.classList.remove("dragging-source");
+          d.dragV.classList.remove("dragging-source");
+        });
+        dragProxy.classList.add("hidden");
+
+        if (cancelled || !finished.overBoard || !finished.snap) return;
+
+        if (finished.snap.valid) {
+          try { if (navigator.vibrate) navigator.vibrate(16); } catch {}
+          commitWallPlacement(finished.type, finished.snap.r, finished.snap.c);
+        } else {
+          sfx.invalid();
+          if (finished.snap.trappedIds && finished.snap.trappedIds.length > 0) {
+            trappedPulse = { ids: finished.snap.trappedIds.slice(), elapsed: 0, duration: 900 };
+          }
+          showToast(finished.snap.reason || "Cannot place wall there");
+        }
+      }
+
+      dockEls.forEach((dock, seatId) => {
+        dock.dragH.addEventListener("pointerdown", (e) => startWallDrag(seatId, "H", e));
+        dock.dragV.addEventListener("pointerdown", (e) => startWallDrag(seatId, "V", e));
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (dragState && e.pointerId === dragState.pointerId) {
+          e.preventDefault();
+          dragState.clientX = e.clientX;
+          dragState.clientY = e.clientY;
+          const prevSnap = dragState.snap;
+          const res = computeDragSnap(e.clientX, e.clientY, dragState.pointerType, dragState.type);
+          dragState.overBoard = res.overBoard;
+          dragState.snap = res.snap;
+          if (res.snap && (!prevSnap || prevSnap.r !== res.snap.r || prevSnap.c !== res.snap.c)) {
+            sfx.snap();
+            try { if (dragState.pointerType === "touch" && navigator.vibrate) navigator.vibrate(6); } catch {}
+          }
+          updateDragProxyVisual();
+          return;
+        }
+
+        if (pawnDrag && e.pointerId === pawnDrag.pointerId) {
+          e.preventDefault();
+          const pOff = getSeatTouchOffset(getCurrentPlayer().id, pawnDrag.pointerType, 24);
+          pawnDrag.clientX = e.clientX + pOff.dx;
+          pawnDrag.clientY = e.clientY + pOff.dy;
+          const rect = canvas.getBoundingClientRect();
+          const info = classifyBoardPoint(pawnDrag.clientX - rect.left, pawnDrag.clientY - rect.top);
+          const legal = getLegalMoves(getCurrentPlayer());
+          if (info.insideCell && legal.some((m) => m.r === info.row && m.c === info.col)) {
+            pawnDrag.target = { r: info.row, c: info.col };
+          } else {
+            pawnDrag.target = null;
+          }
+        }
+      }, { passive: false });
+
+      window.addEventListener("pointerup", (e) => {
+        if (dragState && e.pointerId === dragState.pointerId) {
+          endWallDrag(false);
+          return;
+        }
+        if (pawnDrag && e.pointerId === pawnDrag.pointerId) {
+          const t = pawnDrag.target;
+          pawnDrag = null;
+          if (t) commitPawnMove(t.r, t.c);
+        }
+      });
+
+      window.addEventListener("pointercancel", (e) => {
+        if (dragState && e.pointerId === dragState.pointerId) endWallDrag(true);
+        if (pawnDrag && e.pointerId === pawnDrag.pointerId) pawnDrag = null;
+      });
+
+      // Desktop canvas hover preview + click/tap move + pawn drag
+      canvas.addEventListener("pointermove", (e) => {
+        if (dragState || pawnDrag || !game || game.winnerId !== null || e.pointerType !== "mouse") return;
+        const current = getCurrentPlayer();
+        if (current.isCpu || current.wallsLeft <= 0) {
+          hoverWall = null;
+          return;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const info = classifyBoardPoint(x, y);
+
+        if (info.inGrooveX || info.inGrooveY || info.distToIntersection < cellPx * 0.34) {
+          let type = desktopWallOrientation;
+          if (info.inGrooveX && !info.inGrooveY) type = "V";
+          else if (info.inGrooveY && !info.inGrooveX) type = "H";
+          const check = validateWall(type, info.ir, info.ic);
+          hoverWall = { type, r: info.ir, c: info.ic, valid: check.ok, trappedIds: check.trappedIds };
+        } else {
+          hoverWall = null;
+        }
+      });
+
+      canvas.addEventListener("pointerleave", () => { hoverWall = null; });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (dragState || !game || game.winnerId !== null || pawnAnim) return;
+        const current = getCurrentPlayer();
+        if (current.isCpu) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const info = classifyBoardPoint(x, y);
+
+        // 1. Desktop mouse click directly on a hovered groove places wall immediately
+        if (e.pointerType === "mouse" && hoverWall) {
+          commitWallPlacement(hoverWall.type, hoverWall.r, hoverWall.c);
+          return;
+        }
+
+        // 2. Tap a legal destination square to move pawn immediately
+        if (info.insideCell) {
+          const legal = getLegalMoves(current);
+          if (legal.some((m) => m.r === info.row && m.c === info.col)) {
+            commitPawnMove(info.row, info.col);
+            return;
+          }
+          // 3. Touch/drag directly from your own pawn onto a legal square
+          if (info.row === current.r && info.col === current.c) {
+            e.preventDefault();
+            try { canvas.setPointerCapture(e.pointerId); } catch {}
+            const pOff = getSeatTouchOffset(current.id, e.pointerType, 24);
+            pawnDrag = {
+              pointerId: e.pointerId,
+              pointerType: e.pointerType,
+              fromR: current.r,
+              fromC: current.c,
+              clientX: e.clientX + pOff.dx,
+              clientY: e.clientY + pOff.dy,
+              target: null
+            };
+          }
+        }
+      });
+
+      canvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        desktopWallOrientation = desktopWallOrientation === "H" ? "V" : "H";
+        if (hoverWall) {
+          const check = validateWall(desktopWallOrientation, hoverWall.r, hoverWall.c);
+          hoverWall = { type: desktopWallOrientation, r: hoverWall.r, c: hoverWall.c, valid: check.ok, trappedIds: check.trappedIds };
+        }
+      });
+
+      /* =====================================================================
+       * 9. HUD & MENU UI
+       * ===================================================================== */
+      function updateHUD() {
+        if (!game) return;
+        const current = getCurrentPlayer();
+        const activeMap = new Map(game.players.map((p) => [p.id, p]));
+
+        const topCount = (activeMap.has(2) ? 1 : 0) + (activeMap.has(3) ? 1 : 0);
+        const botCount = (activeMap.has(0) ? 1 : 0) + (activeMap.has(1) ? 1 : 0);
+        topDockRow.classList.toggle("single-dock", topCount === 1);
+        bottomDockRow.classList.toggle("single-dock", botCount === 1);
+
+        for (let pid = 0; pid < 4; pid++) {
+          const dock = dockEls[pid];
+          const p = activeMap.get(pid);
+
+          if (!p) {
+            dock.root.classList.add("hidden-seat");
+            dock.root.classList.remove("active-turn", "inactive-turn", "face-away");
+            dock.dragH.classList.add("disabled");
+            dock.dragV.classList.add("disabled");
+            continue;
+          }
+
+          const isTurn = p.id === current.id && game.winnerId === null;
+          dock.root.classList.remove("hidden-seat");
+          dock.root.classList.toggle("active-turn", isTurn);
+          dock.root.classList.toggle("inactive-turn", !isTurn);
+          // Orient human labels toward the player sitting on that edge (Top=180°, Right=-90°)
+          dock.root.classList.toggle("face-away", !p.isCpu && (pid === 2 || pid === 3));
+
+          const cpuTag = p.cpuLevel === 1 ? " · Easy" : (p.cpuLevel === 2 ? " · Hard" : "");
+          dock.name.textContent = `${p.name}${cpuTag}`;
+
+          const total = p.wallsTotal || (game.players.length === 2 ? 10 : game.players.length === 3 ? 6 : 5);
+          dock.walls.classList.toggle("dense", total >= 8);
+          dock.walls.setAttribute("aria-label", `${p.wallsLeft} of ${total} walls left`);
+          let pipsHtml = "";
+          for (let i = 0; i < total; i++) {
+            pipsHtml += i < p.wallsLeft ? '<span class="wall-pip"></span>' : '<span class="wall-pip spent"></span>';
+          }
+          dock.walls.innerHTML = pipsHtml;
+
+          const canDrag = isTurn && !p.isCpu && p.wallsLeft > 0;
+          dock.dragH.classList.toggle("disabled", !canDrag);
+          dock.dragV.classList.toggle("disabled", !canDrag);
+        }
+
+        undoBtn.disabled = historyStack.length === 0;
+      }
+
+      function renderMenu() {
+        playerCountGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("selected", Number(b.dataset.count) === setupConfig.count);
+        });
+
+        const preset = PRESETS[setupConfig.count];
+        seatListEl.innerHTML = "";
+
+        preset.seatIds.forEach((id) => {
+          const meta = SEATS_META[id];
+          const seat = setupConfig.seats[id];
+
+          const row = document.createElement("div");
+          row.className = "seat-row";
+
+          const dot = document.createElement("span");
+          dot.className = "seat-dot";
+          dot.style.background = meta.color;
+
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "seat-input";
+          input.maxLength = 16;
+          input.value = seat.name;
+          input.placeholder = meta.defaultName;
+          input.setAttribute("aria-label", `${meta.defaultName} name`);
+          input.addEventListener("input", () => { seat.name = input.value; });
+
+          const side = document.createElement("span");
+          side.className = "seat-side";
+          side.textContent = meta.sideLabel;
+
+          const typeBtn = document.createElement("button");
+          typeBtn.type = "button";
+          typeBtn.className = "seat-type-btn";
+          typeBtn.textContent = CPU_LABELS[seat.cpuLevel || 0];
+          typeBtn.addEventListener("click", () => {
+            seat.cpuLevel = ((seat.cpuLevel || 0) + 1) % 3;
+            typeBtn.textContent = CPU_LABELS[seat.cpuLevel];
+          });
+
+          row.appendChild(dot);
+          row.appendChild(input);
+          row.appendChild(side);
+          row.appendChild(typeBtn);
+          seatListEl.appendChild(row);
+        });
+
+        resumeBtn.classList.toggle("hidden", !loadSavedGame());
+      }
+
+      function openMenu() {
+        if (cpuTimer) { window.clearTimeout(cpuTimer); cpuTimer = null; }
+        endWallDrag(true);
+        pawnDrag = null;
+        if (game && game.winnerId === null) saveGame();
+        winnerModal.classList.add("hidden");
+        gameView.classList.add("hidden");
+        menuView.classList.remove("hidden");
+        renderMenu();
+      }
+
+      function enterGame() {
+        menuView.classList.add("hidden");
+        winnerModal.classList.add("hidden");
+        gameView.classList.remove("hidden");
+        updateHUD();
+        resizeCanvas();
+        maybeScheduleCpu();
+      }
+
+      function startNewMatch() {
+        historyStack = [];
+        hoverWall = null;
+        endWallDrag(true);
+        pawnDrag = null;
+        pawnAnim = null;
+        wallPopAnim = null;
+        game = createFreshGame(setupConfig);
+        saveGame();
+        enterGame();
+      }
+
+      function resumeMatch() {
+        const saved = loadSavedGame();
+        if (!saved) { startNewMatch(); return; }
+        historyStack = [];
+        hoverWall = null;
+        endWallDrag(true);
+        pawnDrag = null;
+        pawnAnim = null;
+        wallPopAnim = null;
+        game = saved;
+        enterGame();
+      }
+
+      function showWinnerModal(winner) {
+        const meta = SEATS_META[winner.id];
+        winnerSwatch.style.background = meta.color;
+        winnerTitle.textContent = `${winner.name} Wins`;
+        winnerSub.textContent = `Reached the ${winner.goal} edge in ${game.turnCount} turns`;
+        winnerModal.classList.remove("hidden");
+      }
+
+      /* =====================================================================
+       * 10. EVENT LISTENERS & INIT
+       * ===================================================================== */
+      playerCountGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const count = Number(btn.dataset.count);
+        if (!PRESETS[count]) return;
+        setupConfig.count = count;
+        renderMenu();
+      });
+
+      window.__blockadeHandleBack = () => {
+        if (!winnerModal.classList.contains("hidden")) {
+          openMenu();
+          return true;
+        }
+        if (!gameView.classList.contains("hidden")) {
+          openMenu();
+          return true;
+        }
+        return false;
+      };
+
+      playBtn.addEventListener("click", startNewMatch);
+      resumeBtn.addEventListener("click", resumeMatch);
+      backMenuBtn.addEventListener("click", openMenu);
+      undoBtn.addEventListener("click", undoLastMove);
+      rematchBtn.addEventListener("click", startNewMatch);
+      winnerMenuBtn.addEventListener("click", openMenu);
+
+      soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundOnIcon.classList.toggle("hidden", !soundEnabled);
+        soundOffIcon.classList.toggle("hidden", soundEnabled);
+        soundBtn.setAttribute("aria-pressed", String(!soundEnabled));
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (gameView.classList.contains("hidden") || !winnerModal.classList.contains("hidden")) return;
+        if (e.key === "r" || e.key === "R") {
+          if (dragState) {
+            dragState.type = dragState.type === "H" ? "V" : "H";
+            const res = computeDragSnap(dragState.clientX, dragState.clientY, dragState.pointerType, dragState.type);
+            dragState.overBoard = res.overBoard;
+            dragState.snap = res.snap;
+            updateDragProxyVisual();
+          } else {
+            desktopWallOrientation = desktopWallOrientation === "H" ? "V" : "H";
+            if (hoverWall) {
+              const check = validateWall(desktopWallOrientation, hoverWall.r, hoverWall.c);
+              hoverWall = { type: desktopWallOrientation, r: hoverWall.r, c: hoverWall.c, valid: check.ok, trappedIds: check.trappedIds };
+            }
+          }
+        } else if (e.key === "Escape") {
+          endWallDrag(true);
+          pawnDrag = null;
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (!gameView.classList.contains("hidden")) resizeCanvas();
+      });
+
+      window.onload = () => {
+        renderMenu();
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(drawFrame);
+      };
+    })();
+  </script>
+</body>
+</html>
